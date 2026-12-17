@@ -1,0 +1,63 @@
+--- a/apps/app_voicemail.c
++++ b/apps/app_voicemail.c
+@@ -6885,7 +6885,7 @@
+ 	return res;
+ }
+ 
+-static void run_externnotify(const char *context, const char *extension, const char *flag, const char *dialed_num, int msgnum, char *cidnum, struct timeval *msg_time, int duration, char *timezonename, vm_node *vm_actions)
++static void run_externnotify(const char *context, const char *extension, const char *flag, const char *dialed_num, int msgnum, char *cidnum, struct timeval *msg_time, int duration, char *timezonename, vm_node *vm_actions, int do_delete)
+ {
+ 	struct timeval timetemp;
+ 	char arguments[2048];
+@@ -6958,11 +6958,12 @@
+ 				} else {
+ 					strncpy(date, "00-00-00T00:00:00", sizeof(date));
+ 				}
+-				snprintf(arguments, sizeof(arguments), "%s %s %s %s %d %d %d %d %s %s %d %s &",
++				snprintf(arguments, sizeof(arguments), "%s %s %s %s %d %d %d %d %s %s %d %d %s &",
+ 						 externnotify, S_OR(context, "\"\""),
+ 						 number, extension, newvoicemails,
+ 						 oldvoicemails, urgentvoicemails,
+-						 msgnum, (cidnum == NULL?"-1":cidnum), date, duration, actions);
++						 msgnum, (cidnum == NULL?"-1":cidnum), date, duration,
++						 do_delete, actions);
+ 			} else { // original short notify + extension
+ 				snprintf(arguments, sizeof(arguments), "%s %s %s %s %d %d %d &",
+ 						 externnotify, S_OR(context, "\"\""),
+@@ -8971,9 +8972,6 @@
+ 		run_externpager(vmu->pager, vmu->dialed_num, cidnum, &msg_time, duration, S_COR(tz, tz->timezone, ""), vmu);
+ 	}
+ 
+-	if (ast_test_flag(vmu, VM_DELETE))
+-		DELETE(todir, msgnum, fn, vmu);
+-
+ 	/* Leave voicemail for someone */
+ 	if (ast_app_has_voicemail(ext_context, NULL))
+ 		ast_app_inboxcount2(ext_context, &urgentmsgs, &newmsgs, &oldmsgs);
+@@ -8981,7 +8979,7 @@
+ 	queue_mwi_event(ast_channel_uniqueid(chan), ext_context, urgentmsgs, newmsgs, oldmsgs);
+ 	vm_node_insert(&messages, 'a', "", "");
+ 	get_id_callid(todir, msgnum, messages.id, messages.callid);
+-	run_externnotify(vmu->context, vmu->mailbox, flag, vmu->dialed_num, msgnum, cidnum, &msg_time, duration, S_COR(tz, tz->timezone, ""), &messages);
++	run_externnotify(vmu->context, vmu->mailbox, flag, vmu->dialed_num, msgnum, cidnum, &msg_time, duration, S_COR(tz, tz->timezone, ""), &messages, ast_test_flag(vmu, VM_DELETE) != 0);
+ 
+ #ifdef IMAP_STORAGE
+ 	vm_delete(fn);  /* Delete the file, but not the IMAP message */
+@@ -13290,7 +13288,7 @@
+ 		int new = 0, old = 0, urgent = 0;
+ 		snprintf(ext_context, sizeof(ext_context), "%s@%s", vms.username, vmu->context);
+ 		/* Urgent flag not passwd to externnotify here */
+-		run_externnotify(vmu->context, vmu->mailbox, NULL, vmu->dialed_num, 0, NULL, NULL, 0, NULL, messages);
++		run_externnotify(vmu->context, vmu->mailbox, NULL, vmu->dialed_num, 0, NULL, NULL, 0, NULL, messages, 0);
+ 		ast_app_inboxcount2(ext_context, &urgent, &new, &old);
+ 		queue_mwi_event(ast_channel_uniqueid(chan), ext_context, urgent, new, old);
+ 	}
+@@ -17497,7 +17495,7 @@
+ 	char ext_context[1024];
+ 
+ 	snprintf(ext_context, sizeof(ext_context), "%s@%s", vmu->mailbox, vmu->context);
+-	run_externnotify(vmu->context, vmu->mailbox, NULL, vmu->dialed_num, 0, NULL, NULL, 0, NULL, vm_actions);
++	run_externnotify(vmu->context, vmu->mailbox, NULL, vmu->dialed_num, 0, NULL, NULL, 0, NULL, vm_actions, 0);
+ 	ast_app_inboxcount2(ext_context, &urgent, &new, &old);
+ 	queue_mwi_event(NULL, ext_context, urgent, new, old);
+ }
