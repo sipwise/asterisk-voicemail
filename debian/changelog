@@ -1,3 +1,10 @@
+ngcp-asterisk-voicemail (22.10.0+0~mr26.0.1.6) unstable; urgency=medium
+
+  [ Richard Fuchs ]
+  * [4313d1e] MT#67076 delegate VM deletion to notify script
+
+ -- Sipwise Jenkins Builder <jenkins@sipwise.com>  Thu, 24 Dec 2026 18:40:35 +0100
+
 ngcp-asterisk-voicemail (22.10.0+0~mr26.0.1.5) unstable; urgency=medium
 
   [ Richard Fuchs ]
